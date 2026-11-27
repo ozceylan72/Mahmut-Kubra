@@ -168,6 +168,93 @@
             0% { transform: translateY(0) scale(1); opacity: 1; }
             100% { transform: translateY(-120px) scale(1.6); opacity: 0; }
         }
+
+        /* Modern, mobile-first visual refresh */
+        body {
+            background:
+                radial-gradient(circle at 12% 8%, rgba(255,255,255,.72), transparent 28%),
+                radial-gradient(circle at 90% 85%, rgba(255,225,235,.9), transparent 32%),
+                linear-gradient(135deg, #f7a8b8 0%, #f8d8e8 48%, #f4c7d3 100%);
+            background-attachment: fixed;
+        }
+        .container, .lock-screen {
+            border: 1px solid rgba(255,255,255,.8);
+            border-radius: 30px;
+            box-shadow: 0 22px 60px rgba(112, 35, 66, .16);
+            padding: clamp(20px, 4vw, 36px);
+            gap: 18px;
+        }
+        h1 { font-size: clamp(2.45rem, 7vw, 3.7rem); line-height: 1.12; }
+        p.subtitle { font-size: clamp(.94rem, 2.7vw, 1.08rem); }
+        .single-photo {
+            max-width: min(280px, 78%);
+            height: clamp(230px, 42vw, 330px);
+            border-radius: 24px;
+            box-shadow: 0 14px 32px rgba(74, 25, 46, .18);
+        }
+        .content-box, .counter-layout, .music-box {
+            border-radius: 22px;
+            box-shadow: 0 8px 22px rgba(130, 52, 82, .06);
+        }
+        .nav-btn, .lock-screen button {
+            border-radius: 999px;
+            box-shadow: 0 7px 16px rgba(233, 30, 99, .18);
+        }
+        .nav-btn:active, .lock-screen button:active, .music-toggle:active { transform: scale(.97); }
+        .music-dock {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 14px 16px;
+            border: 1px solid #ffd2df;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #fff7fa, #ffeaf1);
+            text-align: left;
+        }
+        .music-dock strong {
+            display: block;
+            color: #b91f58;
+            font-size: .98rem;
+        }
+        .music-dock span {
+            display: block;
+            color: #8a6573;
+            font-size: .78rem;
+            margin-top: 3px;
+        }
+        .music-toggle {
+            flex: 0 0 auto;
+            border: 0;
+            border-radius: 999px;
+            padding: 11px 17px;
+            background: #e91e63;
+            color: white;
+            font: 600 .88rem 'Poppins', sans-serif;
+            cursor: pointer;
+        }
+        @media (max-width: 600px) {
+            body { padding: 12px 10px; justify-content: flex-start; }
+            .container, .lock-screen {
+                min-height: auto;
+                margin: 8px 0 14px;
+                padding: 22px 16px;
+                border-radius: 24px;
+            }
+            .lock-screen input {
+                width: 100%;
+                margin: 0 0 10px;
+            }
+            .lock-screen button { width: 100%; }
+            .navigation-buttons { gap: 10px; }
+            .nav-btn { padding: 11px 14px; font-size: .88rem; }
+            .counter-layout { padding: 12px 8px; }
+            .counter { gap: 12px; flex-wrap: wrap; }
+            .time-box { min-width: 48px; }
+            .music-dock { align-items: flex-start; flex-direction: column; }
+            .music-toggle { width: 100%; }
+        }
+
     </style>
 </head>
 <body onclick="createHeart(event)">
@@ -184,12 +271,19 @@
     </div>
 
     <!-- MÜZİK ÇALAR -->
-    <audio id="loveSong" loop>
+    <audio id="loveSong" loop preload="auto" playsinline>
         <source src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf7f6.mp3?filename=romantic-guitars-112134.mp3" type="audio/mpeg">
     </audio>
 
     <!-- ANA 10 SAYFALIK ALBÜM -->
     <div id="mainContent" class="container hidden">
+        <div class="music-dock" role="group" aria-label="Müzik kontrolü">
+            <div>
+                <strong>🎵 Bizim şarkımız</strong>
+                <span id="musicStatus" aria-live="polite">Müziği başlatmak için dokun</span>
+            </div>
+            <button id="musicToggle" class="music-toggle" type="button" onclick="toggleMusic()">▶ Müziği başlat</button>
+        </div>
         
         <!-- SAYFA 1: TANIŞMA SAYACI VE MESAJI -->
         <div class="page" id="page1">
@@ -293,7 +387,7 @@
                 <img src="41B76DB1-134A-4958-9E85-849942D5C01C.png" alt="Foto 5" class="single-photo">
                 <div class="music-box">
                     <p>🎵 Buray - Deli Kız Çalıyor...</p>
-                    <button onclick="document.getElementById('loveSong').play()" style="background:#e91e63; color:#fff; border:none; padding:5px 15px; border-radius:8px; cursor:pointer; font-size:0.9rem;">Müziği Başlat / Aç</button>
+                    <button onclick="toggleMusic()" style="background:#e91e63; color:#fff; border:none; padding:8px 16px; border-radius:999px; cursor:pointer; font-size:0.9rem;">Müziği Aç / Durdur</button>
                 </div>
             </div>
             <div>
@@ -413,10 +507,39 @@
                 document.getElementById('lockScreen').classList.add('hidden');
                 document.getElementById('mainContent').classList.remove('hidden');
                 
-                const song = document.getElementById('loveSong');
-                song.play().catch(e => console.log("Oto oynatma engellendi, buton kullanılabilir"));
+                // Bu çağrı giriş düğmesine dokunulduğunda çalışır; iPhone Safari için kullanıcı etkileşimi sağlar.
+                startMusic();
             } else {
                 errorMsg.innerText = "Şifre yanlış Kübrâ-yı Gülüm, tekrar dene! ❤️";
+            }
+        }
+
+        async function startMusic() {
+            const song = document.getElementById('loveSong');
+            const status = document.getElementById('musicStatus');
+            const button = document.getElementById('musicToggle');
+            try {
+                const playRequest = song.play();
+                if (playRequest && typeof playRequest.then === 'function') await playRequest;
+                status.textContent = 'Şu anda müzik çalıyor 🤍';
+                button.textContent = 'Ⅱ Müziği durdur';
+                button.setAttribute('aria-pressed', 'true');
+            } catch (error) {
+                status.textContent = 'Çalmak için aşağıdaki düğmeye dokun';
+                button.textContent = '▶ Müziği başlat';
+                button.setAttribute('aria-pressed', 'false');
+            }
+        }
+
+        function toggleMusic() {
+            const song = document.getElementById('loveSong');
+            if (song.paused) {
+                startMusic();
+            } else {
+                song.pause();
+                document.getElementById('musicStatus').textContent = 'Müzik duraklatıldı';
+                document.getElementById('musicToggle').textContent = '▶ Müziği başlat';
+                document.getElementById('musicToggle').setAttribute('aria-pressed', 'false');
             }
         }
 
